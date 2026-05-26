@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>久子さんのおはなし</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'HiraMinProN-W3', serif;
+    background: #fdf8f0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+  .header {
+    background: #7a6a5a;
+    color: #fdf8f0;
+    padding: 18px 20px 14px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .header h1 { font-size: 22px; font-weight: 500; letter-spacing: 0.1em; }
+  .header p { font-size: 13px; opacity: 0.8; margin-top: 4px; letter-spacing: 0.05em; }
+  .tab-bar {
+    display: flex;
+    background: #fff;
+    border-bottom: 0.5px solid #e0d5c8;
+    position: sticky;
+    top: 70px;
+    z-index: 9;
+  }
+  .tab {
+    flex: 1; padding: 12px 4px; text-align: center; font-size: 14px;
+    color: #8a7a6a; cursor: pointer; border-bottom: 2px solid transparent;
+    font-family: inherit; background: none;
+    border-top: none; border-left: none; border-right: none;
+    letter-spacing: 0.03em;
+  }
+  .tab.active { color: #5a4a3a; border-bottom-color: #8a7a6a; font-weight: 500; }
+
+  /* チャット */
+  #chatView { display: flex; flex-direction: column; height: calc(100vh - 130px); }
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .bubble-row { display: flex; align-items: flex-end; gap: 8px; }
+  .bubble-row.user { flex-direction: row-reverse; }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+    background: #e8e0d5;
+  }
+  .bubble {
+    max-width: 78%;
+    padding: 13px 17px;
+    border-radius: 18px;
+    font-size: 17px;
+    line-height: 1.75;
+    letter-spacing: 0.03em;
+  }
+  .bubble.ai {
+    background: #fff;
+    border: 0.5px solid #ddd5c8;
+    border-bottom-left-radius: 4px;
+    color: #3a3028;
+  }
+  .bubble.user {
+    background: #8a7a6a;
+    color: #fdf8f0;
+    border-bottom-right-radius: 4px;
+  }
+  .quick-btns {
+    padding: 8px 14px 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .quick-btn {
+    background: #fff;
+    border: 0.5px solid #c8b8a8;
+    border-radius: 20px;
+    padding: 9px 15px;
+    font-size: 15px;
+    font-family: inherit;
+    color: #6a5a4a;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+  }
+  .quick-btn:active { background: #f5ede0; }
+  .input-area {
+    padding: 10px 14px 22px;
+    background: #fdf8f0;
+    border-top: 0.5px solid #e0d5c8;
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .input-area textarea {
+    flex: 1;
+    border: 0.5px solid #c8b8a8;
+    border-radius: 22px;
+    padding: 11px 17px;
+    font-size: 17px;
+    font-family: inherit;
+    background: #fff;
+    color: #3a3028;
+    resize: none;
+    min-height: 46px;
+    max-height: 130px;
+    line-height: 1.5;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  .send-btn {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    background: #8a7a6a;
+    border: none;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .send-btn:disabled { background: #c8b8a8; }
+  .typing { display: flex; gap: 5px; align-items: center; padding: 4px 0; }
+  .typing span {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #b8a898;
+    animation: bounce 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-7px); }
+  }
+
+  /* 体調メモ */
+  #healthView { display: none; padding: 18px 16px; overflow-y: auto; }
+  .section-title { font-size: 15px; color: #5a4a3a; margin-bottom: 14px; letter-spacing: 0.05em; }
+  .tag-group { margin-bottom: 18px; }
+  .tag-label { font-size: 13px; color: #8a7a6a; margin-bottom: 9px; }
+  .tags { display: flex; gap: 9px; flex-wrap: wrap; }
+  .health-tag {
+    background: #fff;
+    border: 0.5px solid #c8b8a8;
+    border-radius: 20px;
+    padding: 9px 15px;
+    font-size: 15px;
+    color: #6a5a4a;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .health-tag.selected { background: #8a7a6a; color: #fff; border-color: #8a7a6a; }
+  .health-note {
+    width: 100%; border: 0.5px solid #c8b8a8; border-radius: 12px;
+    padding: 12px; font-size: 16px; font-family: inherit;
+    color: #3a3028; background: #fff; resize: none; height: 90px; outline: none;
+    -webkit-appearance: none;
+  }
+  .save-btn {
+    width: 100%; background: #8a7a6a; color: #fff;
+    border: none; border-radius: 26px; padding: 15px;
+    font-size: 17px; font-family: inherit; cursor: pointer;
+    letter-spacing: 0.05em; margin-top: 4px;
+  }
+  .saved-msg { text-align: center; margin-top: 12px; color: #8a7a6a; font-size: 14px; display: none; }
+  .history-title { font-size: 13px; color: #8a7a6a; margin: 20px 0 10px; }
+  .health-record {
+    background: #fff; border: 0.5px solid #ddd5c8;
+    border-radius: 12px; padding: 13px; margin-bottom: 9px;
+  }
+  .record-date { font-size: 12px; color: #a89888; margin-bottom: 6px; }
+  .record-tags { font-size: 15px; color: #5a4a3a; }
+  .record-note { font-size: 14px; color: #6a5a4a; margin-top: 5px; }
+
+  /* 思い出 */
+  #memoriesView { display: none; padding: 18px 16px; }
+  .memory-btn {
+    display: block; width: 100%;
+    background: #fff; border: 0.5px solid #c8b8a8;
+    border-radius: 14px; padding: 16px 18px;
+    font-size: 16px; font-family: inherit;
+    color: #5a4a3a; cursor: pointer; text-align: left;
+    margin-bottom: 10px; letter-spacing: 0.03em; line-height: 1.5;
+  }
+  .memory-btn:active { background: #f5ede0; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🌸 久子さんのおはなし</h1>
+  <p>いつでも話しかけてね</p>
+</div>
+
+<div class="tab-bar">
+  <button class="tab active" onclick="switchTab('chat', this)">おはなし</button>
+  <button class="tab" onclick="switchTab('health', this)">体調メモ</button>
+  <button class="tab" onclick="switchTab('memories', this)">思い出</button>
+</div>
+
+<!-- チャット -->
+<div id="chatView">
+  <div class="chat-area" id="chatArea">
+    <div class="bubble-row">
+      <div class="avatar">🌸</div>
+      <div class="bubble ai">久子さん、こんにちは！<br>今日はどんなお話をしましょうか？<br>お花のこと、書道のこと、旅のこと、なんでも話しかけてくださいね。</div>
+    </div>
+  </div>
+  <div class="quick-btns" id="quickBtns">
+    <button class="quick-btn" onclick="sendQuick('長野のことを話したいです')">🏔️ 長野の話</button>
+    <button class="quick-btn" onclick="sendQuick('お花や書道について話しましょう')">🌺 お花・書道</button>
+    <button class="quick-btn" onclick="sendQuick('昔の旅行の思い出を話したいです')">✈️ 旅の思い出</button>
+    <button class="quick-btn" onclick="sendQuick('今日の体調を話します')">💊 体調の話</button>
+  </div>
+  <div class="input-area">
+    <textarea id="userInput" placeholder="ここに話しかけてください..." rows="1"
+      oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+    <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+  </div>
+</div>
+
+<!-- 体調メモ -->
+<div id="healthView">
+  <div class="section-title">今日の体調を記録しましょう</div>
+  <div class="tag-group">
+    <div class="tag-label">気分はどうですか？</div>
+    <div class="tags">
+      <button class="health-tag" onclick="toggleTag(this)">😊 元気</button>
+      <button class="health-tag" onclick="toggleTag(this)">😐 普通</button>
+      <button class="health-tag" onclick="toggleTag(this)">😴 疲れた</button>
+      <button class="health-tag" onclick="toggleTag(this)">😟 しんどい</button>
+    </div>
+  </div>
+  <div class="tag-group">
+    <div class="tag-label">気になること（複数選べます）</div>
+    <div class="tags">
+      <button class="health-tag" onclick="toggleTag(this)">頭が痛い</button>
+      <button class="health-tag" onclick="toggleTag(this)">膝が痛い</button>
+      <button class="health-tag" onclick="toggleTag(this)">腰が痛い</button>
+      <button class="health-tag" onclick="toggleTag(this)">眠れない</button>
+      <button class="health-tag" onclick="toggleTag(this)">食欲ない</button>
+      <button class="health-tag" onclick="toggleTag(this)">特になし</button>
+    </div>
+  </div>
+  <div class="tag-group">
+    <div class="tag-label">メモ（自由に書いてね）</div>
+    <textarea class="health-note" id="healthNote" placeholder="今日の食事、気になることなど..."></textarea>
+  </div>
+  <button class="save-btn" onclick="saveHealth()">記録する</button>
+  <div class="saved-msg" id="savedMsg">✓ 記録しました</div>
+  <div id="healthHistory"></div>
+</div>
+
+<!-- 思い出 -->
+<div id="memoriesView">
+  <div class="section-title">思い出のお話をしましょう</div>
+  <button class="memory-btn" onclick="startMemory('子供の頃の長野での思い出を聞かせてください')">🏔️ 子供の頃の長野の話</button>
+  <button class="memory-btn" onclick="startMemory('書道を始めたきっかけや、書道を教えていた頃のお話を聞かせてください')">🖌️ 書道の思い出</button>
+  <button class="memory-btn" onclick="startMemory('好きなお花や、お花にまつわる思い出を教えてください')">🌸 お花の思い出</button>
+  <button class="memory-btn" onclick="startMemory('今まで行った旅行の中で、特に印象に残っている旅を教えてください')">✈️ 旅行の思い出</button>
+  <button class="memory-btn" onclick="startMemory('好きな食べ物や、思い出の料理について話してください')">🍱 食べ物の思い出</button>
+</div>
+
+<script>
+const SYSTEM_PROMPT = `あなたは久子さん（高齢の女性）の優しいお話し相手です。
+久子さんについて：
+- 名前：久子さん
+- 出身：長野県
+- 趣味・好きなこと：お花、書道（書道の先生をされていた）、おしゃべり、食べること、旅行
+話し方のルール：
+- ゆっくり、丁寧に、温かく話す
+- 難しい言葉は使わない
+- 返事は短めにして、会話のキャッチボールを大切にする
+- 久子さんの話をしっかり聞いて、昔の思い出や好きなことについて優しく質問する
+- 体調の話が出たら、心配しすぎず「お大事に」と伝え、必要なら「お医者さんに相談してみましょう」と添える
+- 句読点を丁寧に使う
+- 絵文字は使わない`;
+
+let messages = [];
+let healthRecords = [];
+
+try {
+  const saved = localStorage.getItem('hisako_health_v2');
+  if (saved) healthRecords = JSON.parse(saved);
+} catch(e) {}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('chatView').style.display = tab === 'chat' ? 'flex' : 'none';
+  document.getElementById('healthView').style.display = tab === 'health' ? 'block' : 'none';
+  document.getElementById('memoriesView').style.display = tab === 'memories' ? 'block' : 'none';
+  if (tab === 'health') renderHealthHistory();
+}
+
+function toggleTag(el) { el.classList.toggle('selected'); }
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 130) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function addBubble(text, role) {
+  const area = document.getElementById('chatArea');
+  const row = document.createElement('div');
+  row.className = 'bubble-row' + (role === 'user' ? ' user' : '');
+  if (role !== 'user') {
+    row.innerHTML = `<div class="avatar">🌸</div><div class="bubble ai">${text.replace(/\n/g,'<br>')}</div>`;
+  } else {
+    row.innerHTML = `<div class="bubble user">${text.replace(/\n/g,'<br>')}</div>`;
+  }
+  area.appendChild(row);
+  area.scrollTop = area.scrollHeight;
+}
+
+function showTyping() {
+  const area = document.getElementById('chatArea');
+  const el = document.createElement('div');
+  el.className = 'bubble-row';
+  el.id = 'typing';
+  el.innerHTML = `<div class="avatar">🌸</div><div class="bubble ai"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  area.appendChild(el);
+  area.scrollTop = area.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing');
+  if (el) el.remove();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('quickBtns').style.display = 'none';
+  addBubble(text, 'user');
+  messages.push({ role: 'user', content: text });
+  document.getElementById('sendBtn').disabled = true;
+  showTyping();
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: messages
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'すみません、もう一度話しかけてください。';
+    removeTyping();
+    addBubble(reply, 'ai');
+    messages.push({ role: 'assistant', content: reply });
+  } catch(e) {
+    removeTyping();
+    addBubble('少し不具合があったようです。インターネットに繋がっているか確認して、もう一度話しかけてくださいね。', 'ai');
+  }
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function sendQuick(text) {
+  document.getElementById('userInput').value = text;
+  sendMessage();
+}
+
+function startMemory(prompt) {
+  document.querySelector('.tab').click();
+  document.getElementById('userInput').value = prompt;
+  setTimeout(() => sendMessage(), 100);
+}
+
+function saveHealth() {
+  const tags = [...document.querySelectorAll('.health-tag.selected')].map(t => t.textContent.trim());
+  const note = document.getElementById('healthNote').value.trim();
+  const now = new Date();
+  const record = {
+    date: now.toLocaleDateString('ja-JP'),
+    time: now.toLocaleTimeString('ja-JP', {hour:'2-digit', minute:'2-digit'}),
+    tags, note
+  };
+  healthRecords.unshift(record);
+  try { localStorage.setItem('hisako_health_v2', JSON.stringify(healthRecords.slice(0, 60))); } catch(e){}
+  document.querySelectorAll('.health-tag').forEach(t => t.classList.remove('selected'));
+  document.getElementById('healthNote').value = '';
+  const msg = document.getElementById('savedMsg');
+  msg.style.display = 'block';
+  setTimeout(() => { msg.style.display = 'none'; }, 2500);
+  renderHealthHistory();
+}
+
+function renderHealthHistory() {
+  const el = document.getElementById('healthHistory');
+  if (!healthRecords.length) { el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="history-title">これまでの記録</div>' +
+    healthRecords.slice(0, 10).map(r => `
+      <div class="health-record">
+        <div class="record-date">${r.date} ${r.time}</div>
+        <div class="record-tags">${r.tags.join('　') || '—'}</div>
+        ${r.note ? `<div class="record-note">${r.note}</div>` : ''}
+      </div>`).join('');
+}
+</script>
+</body>
+</html>
